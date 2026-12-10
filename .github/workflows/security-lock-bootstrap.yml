@@ -1,0 +1,46 @@
+name: Regenerate security lockfiles (temporary branch only)
+on:
+  push:
+    branches: [security/dependency-mermaid-ci]
+    paths:
+      - 'apps/web/package.json'
+      - 'tests/e2e/package.json'
+      - '.github/workflows/security-lock-bootstrap.yml'
+permissions:
+  contents: read
+jobs:
+  lock:
+    if: github.repository == 'JBAndrew590/reliefgrid' && github.ref == 'refs/heads/security/dependency-mermaid-ci'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Resolve web lockfile without executing dependency scripts
+        working-directory: apps/web
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Resolve browser tooling lockfile without executing dependency scripts
+        working-directory: tests/e2e
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Audit resolved lockfiles
+        run: |
+          (cd apps/web && npm audit --package-lock-only --audit-level=moderate)
+          (cd tests/e2e && npm audit --package-lock-only --audit-level=moderate)
+      - name: Commit only regenerated lockfiles on remediation branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add apps/web/package-lock.json tests/e2e/package-lock.json
+          if git diff --cached --quiet; then echo 'No lockfile changes'; exit 0; fi
+          git commit -m 'Regenerate audited dependency lockfiles'
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          echo "::add-mask::$auth"
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" push origin HEAD:refs/heads/security/dependency-mermaid-ci
