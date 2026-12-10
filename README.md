@@ -60,10 +60,10 @@ sequenceDiagram
     participant A as API
     participant P as PostgreSQL
     C->>A: Reserve item/lot + idempotency key
-    A->>P: Begin; advisory key lock
+    A->>P: Begin transaction and acquire advisory key lock
     A->>P: Lock request, then lot
     A->>P: Validate demand, eligibility, available stock
-    A->>P: Conditional reserved update; allocation; audit
+    A->>P: Conditional reserved update, allocation and audit
     P-->>A: Commit or conflict
     A-->>C: Allocation ID or stable error code
 ```
