@@ -26,5 +26,13 @@
     "eslint-config-next": "^16.0.0",
     "typescript": "^5.9.0",
     "vitest": "^5.1.0"
+  },
+  "overrides": {
+    "eslint": {
+      "cross-spawn": "7.1.2"
+    },
+    "@typescript-eslint/typescript-estree": {
+      "minimatch": "11.0.11"
+    }
   }
 }
