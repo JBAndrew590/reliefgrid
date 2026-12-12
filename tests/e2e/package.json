@@ -5,7 +5,7 @@
     "validate:mermaid": "node validate-mermaid.mjs"
   },
   "devDependencies": {
-    "@playwright/test": "^1.56.0",
+    "@playwright/test": "^1.65.2",
     "mermaid": "12.4.1"
   }
 }
