@@ -1,1 +1,11 @@
-{"private":true,"scripts":{"test":"playwright test"},"devDependencies":{"@playwright/test":"^1.56.0"}}
+{
+  "private": true,
+  "scripts": {
+    "test": "playwright test",
+    "validate:mermaid": "node validate-mermaid.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.56.0",
+    "mermaid": "12.4.1"
+  }
+}

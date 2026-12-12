@@ -2,12 +2,16 @@ name: CI
 on:
   push:
   pull_request:
+permissions:
+  contents: read
 jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -19,7 +23,7 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: ~/.npm
-          key: npm-${{ runner.os }}-${{ hashFiles('apps/web/package.json', 'tests/e2e/package.json') }}
+          key: npm-${{ runner.os }}-${{ hashFiles('apps/web/package-lock.json', 'tests/e2e/package-lock.json') }}
       - name: Start PostgreSQL/PostGIS
         run: cp .env.example .env && docker compose up -d db
       - name: API integration, constraints, migration, seed and concurrency
@@ -36,7 +40,19 @@ jobs:
         run: python -m pip install pip-audit && pip-audit
       - name: Web dependency audit
         working-directory: apps/web
-        run: npm ci --no-audit --no-fund && npm audit --audit-level=high
+        run: npm ci --no-audit --no-fund && npm audit --audit-level=moderate
+      - name: Web ESLint compatibility
+        working-directory: apps/web
+        run: npm run lint
+      - name: Browser and Mermaid dependency audit
+        working-directory: tests/e2e
+        run: npm ci --no-audit --no-fund && npm audit --audit-level=moderate
+      - name: Install Chromium
+        working-directory: tests/e2e
+        run: npx --no-install playwright install --with-deps chromium
+      - name: Validate all Mermaid diagrams
+        working-directory: tests/e2e
+        run: npm run validate:mermaid
       - name: Start API and web for end-to-end verification
         run: |
           docker compose up --build -d api web
@@ -49,7 +65,7 @@ jobs:
           test "$ready" -eq 1
       - name: Playwright browser tests
         working-directory: tests/e2e
-        run: npm ci --no-audit --no-fund && npx playwright install --with-deps chromium && npm test
+        run: npm test
       - name: Failure diagnostics
         if: failure()
         run: docker compose logs --no-color --tail=150
