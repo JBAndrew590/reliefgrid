@@ -6,6 +6,6 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.56.0",
-    "mermaid": "12.4.1"
+    "mermaid": "13.0.0"
   }
 }
